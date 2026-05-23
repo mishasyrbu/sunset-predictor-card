@@ -13,17 +13,6 @@ jobs:
   validate-hacs:
     runs-on: "ubuntu-latest"
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: ".nvmrc"
-
-      - run: npm install --no-audit --no-fund
-
-      - name: Build bundle for HACS to validate
-        run: npm run build
-
       - name: HACS validation
         uses: "hacs/action@main"
         with:
