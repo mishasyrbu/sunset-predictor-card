@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-05-23
+
+Project-hygiene release — no user-facing changes to the card itself. The
+bundled `dist/sunset-predictor-card.js` is byte-identical to v1.1.3.
+
 ### Added
 - `.nvmrc` pinning the Node version used to build releases.
 - `build.yml` workflow that runs lint + tests + `npm run build` on every push and pull request across Node 20 and 22, so regressions are caught before tagging.
@@ -16,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - `tsconfig.json` no longer pins `rootDir` and now includes `tests/**/*.ts`, so editors and `tsc --noEmit` type-check tests alongside source.
+- `package.json` version now tracks the release tag, in line with the upstream practice we're modelling on (previously frozen at 1.0.0).
 
 ## [1.1.3] - 2026-05-23
 
@@ -54,7 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - LovelaceCard editor for entity selection and configuration.
 - HACS plugin packaging (`hacs.json`).
 
-[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.4...HEAD
+[1.1.4]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.0...v1.1.1
