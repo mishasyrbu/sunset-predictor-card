@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to the Sunset Predictor Card are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- `.nvmrc` pinning the Node version used to build releases.
+- `build.yml` workflow that runs `npm install` + `npm run build` on every push and pull request across Node 20 and 22, so build breakage is caught before tagging.
+- `.gitattributes` marks `dist/sunset-predictor-card.js` as generated so it doesn't skew GitHub's repository language stats.
+
+## [1.1.3] - 2026-05-23
+
+### Fixed
+- Release workflow now creates the GitHub release with the JS asset attached atomically, instead of creating the release first and uploading in a second step. The previous two-step flow opened a window where HACS could cache "no asset" metadata for a new release and refuse to download it afterward.
+
+## [1.1.2] - 2026-05-23
+
+### Added
+- `release.yml` workflow that builds the bundle and attaches `dist/sunset-predictor-card.js` to the GitHub release whenever a `v*` tag is pushed. Removes the previous need to remember to upload the asset manually (the cause of the v1.1.1 HACS install failure).
+
+### Changed
+- README link to the Sunset Predictor integration repository updated (community contribution, [#1](https://github.com/mishasyrbu/sunset-predictor-card/pull/1)).
+
+## [1.1.1] - 2026-03-27
+
+### Fixed
+- HACS configuration and packaging adjustments so the card installs cleanly from HACS.
+
+## [1.1.0] - 2026-03-27
+
+### Added
+- Configuration options for unit system and time format.
+- HACS validation workflow (`validate.yaml`).
+
+### Changed
+- Refactored weather-data formatting for stronger TypeScript typing.
+
+### Documentation
+- Added local-testing instructions to the README.
+
+## [1.0.0] - 2026-03-10
+
+### Added
+- Initial release of the Sunset Predictor Card: shows the sunset quality score, label, explanation, sunrise/sunset times, and weather factor breakdown from sunset-predictor.com.
+- LovelaceCard editor for entity selection and configuration.
+- HACS plugin packaging (`hacs.json`).
+
+[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.2...v1.1.3
+[1.1.2]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.1...v1.1.2
+[1.1.1]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/mishasyrbu/sunset-predictor-card/releases/tag/v1.0.0
