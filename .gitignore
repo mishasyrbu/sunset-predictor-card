@@ -7,3 +7,6 @@ package-lock.json
 *.log
 *.env
 .claude
+
+# Local Home Assistant testbed — user-specific config lives here.
+.dev/ha-config/

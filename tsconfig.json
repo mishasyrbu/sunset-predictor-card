@@ -9,12 +9,11 @@
     "noImplicitAny": true,
     "sourceMap": false,
     "outDir": "./dist",
-    "rootDir": "./src",
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "esModuleInterop": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

@@ -8,8 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `.nvmrc` pinning the Node version used to build releases.
-- `build.yml` workflow that runs `npm install` + `npm run build` on every push and pull request across Node 20 and 22, so build breakage is caught before tagging.
+- `build.yml` workflow that runs lint + tests + `npm run build` on every push and pull request across Node 20 and 22, so regressions are caught before tagging.
 - `.gitattributes` marks `dist/sunset-predictor-card.js` as generated so it doesn't skew GitHub's repository language stats.
+- ESLint (`.eslintrc.cjs`) and Prettier (`.prettierrc.cjs`) configs with `npm run lint`, `npm run format`, and `npm run format:check` scripts.
+- Vitest test suite (`tests/`) covering the score-to-palette mapping and the unit-conversion formatting for every weather item.
+- `docker-compose.yml` + `.dev/configuration.yaml.example` and `ha:up`/`ha:down`/`ha:logs`/`ha:reset` npm scripts for a local Home Assistant testbed with the built bundle live-mounted into `/config/www/community/`.
+
+### Changed
+- `tsconfig.json` no longer pins `rootDir` and now includes `tests/**/*.ts`, so editors and `tsc --noEmit` type-check tests alongside source.
 
 ## [1.1.3] - 2026-05-23
 

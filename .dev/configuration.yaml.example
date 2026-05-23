@@ -1,0 +1,12 @@
+# Minimal Home Assistant config used by the local docker-compose testbed.
+# Copied to .dev/ha-config/configuration.yaml by `npm run ha:init` if not
+# already present. Edit your copy (under .dev/ha-config/) freely — it is
+# gitignored.
+
+default_config:
+
+# Register the card so HA serves /local/community/sunset-predictor-card/...
+lovelace:
+  resources:
+    - url: /local/community/sunset-predictor-card/sunset-predictor-card.js
+      type: module
