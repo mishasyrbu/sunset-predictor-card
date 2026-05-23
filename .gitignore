@@ -10,3 +10,8 @@ package-lock.json
 
 # Local Home Assistant testbed — user-specific config lives here.
 .dev/ha-config/
+
+# Build output. Produced by `npm run build`; not tracked in git.
+# CI validates the bundle builds in PRs; release.yaml attaches a fresh
+# JS to each GitHub release.
+dist/sunset-predictor-card.js

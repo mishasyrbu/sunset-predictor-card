@@ -26,7 +26,7 @@ This card requires the **Sunset Predictor integration** to be installed first: [
 
 ### HACS (Recommended)
 
-1. Install the [Sunset Predictor integration](https://github.com/sunset-predictor/sunset-predictor) first
+1. Install the [Sunset Predictor integration](https://github.com/mishasyrbu/ha-sunset-predictor) first
 2. Open HACS in Home Assistant
 3. Go to **Frontend** → click the three dots menu → **Custom repositories**
 4. Add this repository URL and select **Dashboard** as the category
@@ -35,7 +35,7 @@ This card requires the **Sunset Predictor integration** to be installed first: [
 
 ### Manual
 
-1. Download `sunset-predictor-card.js` from the [latest release](https://github.com/sunset-predictor/sunset-predictor-card/releases/latest)
+1. Download `sunset-predictor-card.js` from the [latest release](https://github.com/mishasyrbu/sunset-predictor-card/releases/latest)
 2. Copy it to your Home Assistant `config/www/` folder
 3. Add the card as a Lovelace resource:
    - Go to **Settings → Dashboards → Resources** (or three-dot menu → Resources)

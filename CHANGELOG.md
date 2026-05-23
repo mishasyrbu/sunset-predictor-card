@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- `dist/sunset-predictor-card.js` is no longer tracked in git. The release workflow builds it fresh and attaches it as a release asset, which is what HACS installs. Local builds still write to `dist/`; the file is now gitignored.
+- `.gitattributes` (only entry was the `linguist-generated` marker for the now-untracked dist file).
+
+### Fixed
+- Two README links pointed at a `sunset-predictor/...` GitHub org that doesn't exist. Both now point at `mishasyrbu/...`: the integration prerequisite link and the manual-install "download from latest release" link.
+
 ## [1.1.4] - 2026-05-23
 
 Project-hygiene release — no user-facing changes to the card itself. The
