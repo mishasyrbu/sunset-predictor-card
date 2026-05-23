@@ -28,12 +28,16 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
 
-      - name: Upload asset to release
+      - name: Create or update release with asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           tag="${{ inputs.tag || github.ref_name }}"
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes ""
-          gh release upload "$tag" dist/sunset-predictor-card.js \
-            --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/sunset-predictor-card.js \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" dist/sunset-predictor-card.js \
+              --repo "$GITHUB_REPOSITORY" --title "$tag" --notes ""
+          fi
