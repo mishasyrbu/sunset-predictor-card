@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Two README links pointed at a `sunset-predictor/...` GitHub org that doesn't exist. Both now point at `mishasyrbu/...`: the integration prerequisite link and the manual-install "download from latest release" link.
+- `validate.yaml` now installs deps and builds the bundle before invoking `hacs/action`, so HACS validation finds `dist/sunset-predictor-card.js` in the workspace. Without this step the action errored with "Repository structure is not compliant" after the dist file was untracked.
 
 ## [1.1.4] - 2026-05-23
 
