@@ -6,13 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-05-24
+
 ### Removed
 - `dist/sunset-predictor-card.js` is no longer tracked in git. The release workflow builds it fresh and attaches it as a release asset, which is what HACS installs. Local builds still write to `dist/`; the file is now gitignored.
 - `.gitattributes` (only entry was the `linguist-generated` marker for the now-untracked dist file).
 
 ### Fixed
+- `hacs.json` `filename` is now the basename `sunset-predictor-card.js` (was `dist/sunset-predictor-card.js`). HACS rejects path separators in plugin filenames (`<Plugin ...> have defined an invalid file name` at `repositories/plugin.py:166`), so the v1.1.4 release was being flagged as invalid even though the asset attached to it was correct. Basename form makes both HACS and `hacs/action` resolve the file via the latest release's asset.
 - Two README links pointed at a `sunset-predictor/...` GitHub org that doesn't exist. Both now point at `mishasyrbu/...`: the integration prerequisite link and the manual-install "download from latest release" link.
-- `hacs.json` `filename` is now the basename `sunset-predictor-card.js` (was `dist/sunset-predictor-card.js`). With the dist file untracked, the previous path form failed `hacs/action` validation ("Repository structure is not compliant") because the action looks up the path in git, not in the workflow workspace. Basename form makes the action match against the JS asset attached to the latest release instead.
 
 ## [1.1.4] - 2026-05-23
 
@@ -68,7 +70,8 @@ bundled `dist/sunset-predictor-card.js` is byte-identical to v1.1.3.
 - LovelaceCard editor for entity selection and configuration.
 - HACS plugin packaging (`hacs.json`).
 
-[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.4...HEAD
+[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.5...HEAD
+[1.1.5]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.1...v1.1.2
