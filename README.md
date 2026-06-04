@@ -135,3 +135,9 @@ MIT
 ## Credits
 
 - Sunset predictions by [sunset-predictor.com](https://sunset-predictor.com/)
+
+## Support
+
+If you find this card useful, consider buying me a coffee ☕
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mishasyrbu)
