@@ -4,9 +4,10 @@
 
 A custom Lovelace card for Home Assistant that displays sunset quality predictions from [sunset-predictor.com](https://sunset-predictor.com/).
 
-| Minimal | With weather details |
-|:---:|:---:|
-| ![Minimal view](images/sunset-predictor-card-mini.png) | ![Full view](images/sunset-predictor-card-full.png) |
+| | Full | Compact and tile |
+|---|:---:|:---:|
+| **Dark** | ![Full layout, dark theme](images/card-full-dark.png) | ![Compact and tile layouts, dark theme](images/card-compact-tile-dark.png) |
+| **Light** | ![Full layout, light theme](images/card-full-light.png) | ![Compact and tile layouts, light theme](images/card-compact-tile-light.png) |
 
 ## Prerequisites
 
