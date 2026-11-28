@@ -6,6 +6,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-28
+
+Redesign. Existing configs keep working; see "Changed" for defaults that differ.
+
+### Added
+- `layout` option with three layouts: `full` (redesigned), `compact` and `tile`. Each reports its size to the Sections view through `getGridOptions()`.
+- Countdown to sunset, and "Today" / "Tomorrow" (or the date) for the prediction's target day.
+- Golden hour and blue hour timeline (`show_timeline`), computed from Home Assistant's home location with the same SunCalc formulas as sunset-predictor.com. Hidden when the sensor is set up for a different place.
+- Forecast confidence shown in the full layout.
+- Card text in all 14 languages the integration supports, following the user's HA language. The API's English score labels are translated too. Arabic and Hebrew render right to left.
+- `tap_action`, `hold_action` and `double_tap_action`. Tapping opens the sensor's more-info dialog by default.
+- `--sp-color-*` CSS variables to override the score and timeline colours.
+
+### Changed
+- Weather details are now a row of chips. `weather_items` accepts a list and defaults to clouds, humidity, rain and temperature. The v1 object form still works; configs without `weather_items` now show 4 items instead of 8.
+- `units` and `time_format` default to `auto`, which follows the user's HA profile (previously metric and browser defaults).
+- Temperatures are shown as whole degrees.
+- The card title defaults to the sensor's location instead of "Sunset Prediction".
+- The editor uses Home Assistant's native form with collapsible sections, a multi-select for weather items and action pickers. The entity picker only lists Sunset Predictor sensors.
+- Sunrise time is no longer on the card; it remains in the sensor's more-info dialog.
+
+### Fixed
+- Rain probability was shown 100× too small ("0.03%" instead of "3%"). The API sends it as 0–1.
+- The card picker preview showed "Entity is required". The stub config now picks the first Sunset Predictor sensor.
+- Score colours were unreadable on light themes (about 1.4:1 contrast). Light themes now use darker shades with at least 4.5:1.
+- 12-hour times had a leading zero ("06:47 am").
+- The card rendered empty until Home Assistant connected, making the dashboard jump. It now reserves its space.
+- Screen readers now hear the score and label; the ring animation respects reduced motion.
+
 ## [1.1.5] - 2026-05-24
 
 ### Removed

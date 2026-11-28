@@ -1,182 +1,199 @@
-import { LitElement, html, nothing, css, TemplateResult, CSSResultGroup } from "lit";
+import { LitElement, html, css, TemplateResult, CSSResultGroup, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import {
   CardConfig,
   HomeAssistant,
   DEFAULT_CONFIG,
-  DEFAULT_WEATHER_ITEMS,
   WEATHER_ITEMS,
   WEATHER_ITEM_LABELS,
-  WeatherItemKey,
+  resolveWeatherItems,
 } from "./types";
 
-const BASE_SCHEMA = [
-  { name: "entity", selector: { entity: { domain: "sensor" } } },
-  { name: "title", selector: { text: {} } },
-  {
-    name: "units",
-    selector: {
-      select: {
-        options: [
-          { value: "metric", label: "Metric (°C, m/s, km)" },
-          { value: "imperial", label: "Imperial (°F, mph, mi)" },
-        ],
-        mode: "dropdown",
+type Schema = Record<string, unknown>;
+
+const LABELS: Record<string, string> = {
+  entity: "Sunset Predictor sensor",
+  layout: "Layout",
+  title: "Title (defaults to the location)",
+  content: "Content",
+  show_explanation: "Explanation",
+  show_timeline: "Golden and blue hour timeline",
+  show_weather_details: "Weather",
+  weather_items: "Weather items",
+  formatting: "Units and time",
+  units: "Units",
+  time_format: "Time format",
+  interactions: "Interactions",
+  tap_action: "Tap action",
+  hold_action: "Hold action",
+  double_tap_action: "Double tap action",
+};
+
+const HELPERS: Record<string, string> = {
+  show_timeline: "Uses your Home Assistant home location. Hidden when the sensor is set up for a different place.",
+};
+
+function buildSchema(config: CardConfig): Schema[] {
+  const layout = config.layout ?? "full";
+  const content: Schema[] =
+    layout === "full"
+      ? [
+          { name: "show_explanation", selector: { boolean: {} } },
+          { name: "show_timeline", selector: { boolean: {} } },
+          { name: "show_weather_details", selector: { boolean: {} } },
+          ...(config.show_weather_details !== false
+            ? [
+                {
+                  name: "weather_items",
+                  selector: {
+                    select: {
+                      multiple: true,
+                      mode: "list",
+                      options: WEATHER_ITEMS.map((key) => ({ value: key, label: WEATHER_ITEM_LABELS[key] })),
+                    },
+                  },
+                },
+              ]
+            : []),
+        ]
+      : [];
+
+  return [
+    {
+      name: "entity",
+      required: true,
+      selector: { entity: { filter: [{ domain: "sensor", integration: "sunset_predictor" }] } },
+    },
+    {
+      name: "layout",
+      selector: {
+        select: {
+          mode: "box",
+          options: [
+            { value: "full", label: "Full" },
+            { value: "compact", label: "Compact" },
+            { value: "tile", label: "Tile" },
+          ],
+        },
       },
     },
-  },
-  {
-    name: "time_format",
-    selector: {
-      select: {
-        options: [
-          { value: "auto", label: "Auto (browser default)" },
-          { value: "12h", label: "12-hour (AM/PM)" },
-          { value: "24h", label: "24-hour" },
-        ],
-        mode: "dropdown",
-      },
+    { name: "title", selector: { text: {} } },
+    ...(content.length
+      ? [{ name: "content", type: "expandable", flatten: true, icon: "mdi:text-short", schema: content }]
+      : []),
+    {
+      name: "formatting",
+      type: "expandable",
+      flatten: true,
+      icon: "mdi:ruler",
+      schema: [
+        {
+          name: "units",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "auto", label: "From my profile" },
+                { value: "metric", label: "Metric (°C, m/s, km)" },
+                { value: "imperial", label: "Imperial (°F, mph, mi)" },
+              ],
+            },
+          },
+        },
+        {
+          name: "time_format",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "auto", label: "From my profile" },
+                { value: "12h", label: "12-hour" },
+                { value: "24h", label: "24-hour" },
+              ],
+            },
+          },
+        },
+      ],
     },
-  },
-  { name: "show_explanation", selector: { boolean: {} } },
-  { name: "show_weather_details", selector: { boolean: {} } },
-];
+    {
+      name: "interactions",
+      type: "expandable",
+      flatten: true,
+      icon: "mdi:gesture-tap",
+      schema: [
+        { name: "tap_action", selector: { ui_action: { default_action: "more-info" } } },
+        { name: "hold_action", selector: { ui_action: { default_action: "none" } } },
+        { name: "double_tap_action", selector: { ui_action: { default_action: "none" } } },
+      ],
+    },
+  ];
+}
 
 export class SunsetPredictorCardEditor extends LitElement {
-  @property({ attribute: false }) public hass!: HomeAssistant;
-  @state() private _config!: CardConfig;
+  @property({ attribute: false }) public hass?: HomeAssistant;
+  @state() private _config?: CardConfig;
 
   setConfig(config: CardConfig): void {
     this._config = config;
   }
 
-  private _valueChanged(ev: CustomEvent): void {
-    const config = ev.detail.value;
-    const event = new CustomEvent("config-changed", {
-      detail: { config: { ...this._config, ...config } },
-      bubbles: true,
-      composed: true,
-    });
-    this.dispatchEvent(event);
-  }
-
-  private _weatherItemToggled(key: WeatherItemKey, checked: boolean): void {
-    const currentItems = {
-      ...DEFAULT_WEATHER_ITEMS,
-      ...this._config.weather_items,
-    };
-    const weatherItems = { ...currentItems, [key]: checked };
-    const event = new CustomEvent("config-changed", {
-      detail: { config: { ...this._config, weather_items: weatherItems } },
-      bubbles: true,
-      composed: true,
-    });
-    this.dispatchEvent(event);
-  }
-
-  protected render(): TemplateResult {
-    if (!this.hass || !this._config) {
-      return html``;
-    }
+  protected render(): TemplateResult | typeof nothing {
+    if (!this.hass || !this._config) return nothing;
 
     const data = {
-      show_weather_details: DEFAULT_CONFIG.show_weather_details,
-      show_explanation: DEFAULT_CONFIG.show_explanation,
-      units: DEFAULT_CONFIG.units,
-      time_format: DEFAULT_CONFIG.time_format,
+      ...DEFAULT_CONFIG,
       ...this._config,
-    };
-
-    const showDetails = data.show_weather_details !== false;
-    const weatherItems = {
-      ...DEFAULT_WEATHER_ITEMS,
-      ...this._config.weather_items,
+      weather_items: resolveWeatherItems(this._config.weather_items),
     };
 
     return html`
       <ha-form
         .hass=${this.hass}
         .data=${data}
-        .schema=${BASE_SCHEMA}
-        .computeLabel=${this._computeLabel}
+        .schema=${buildSchema(this._config)}
+        .computeLabel=${(s: { name: string }) => LABELS[s.name] ?? s.name}
+        .computeHelper=${(s: { name: string }) => HELPERS[s.name]}
         @value-changed=${this._valueChanged}
       ></ha-form>
-      ${showDetails
-        ? html`
-            <div class="weather-toggles">
-              <div class="section-label">Weather items</div>
-              <div class="toggle-grid">
-                ${WEATHER_ITEMS.map(
-                  (key) => html`
-                    <label class="toggle-item">
-                      <ha-switch
-                        .checked=${weatherItems[key] !== false}
-                        @change=${(e: Event) =>
-                          this._weatherItemToggled(
-                            key,
-                            (e.target as any).checked
-                          )}
-                      ></ha-switch>
-                      <span class="toggle-label">${WEATHER_ITEM_LABELS[key]}</span>
-                    </label>
-                  `
-                )}
-              </div>
-            </div>
-          `
-        : nothing}
     `;
   }
 
-  private _computeLabel = (schema: { name: string }): string => {
-    const labels: Record<string, string> = {
-      entity: "Entity",
-      title: "Title (optional)",
-      units: "Units",
-      time_format: "Time format",
-      show_weather_details: "Show weather details",
-      show_explanation: "Show explanation",
-    };
-    return labels[schema.name] || schema.name;
-  };
+  private _valueChanged(ev: CustomEvent): void {
+    ev.stopPropagation();
+    const next: Record<string, unknown> = { ...ev.detail.value };
+    const original = (this._config ?? {}) as unknown as Record<string, unknown>;
+
+    // Don't write defaults the user never set into their YAML.
+    for (const [key, value] of Object.entries(DEFAULT_CONFIG)) {
+      if (!(key in original) && JSON.stringify(next[key]) === JSON.stringify(value)) {
+        delete next[key];
+      }
+    }
+    if (!("weather_items" in original) && JSON.stringify(next.weather_items) === JSON.stringify(resolveWeatherItems(undefined))) {
+      delete next.weather_items;
+    }
+    for (const [key, value] of Object.entries(next)) {
+      if (value === undefined || value === "") delete next[key];
+    }
+
+    // Keep type and entity first so the YAML view reads like other cards.
+    const { type, entity, ...rest } = next;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config: { type, entity, ...rest } },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
 
   static get styles(): CSSResultGroup {
     return css`
       :host {
         display: block;
       }
-      .weather-toggles {
-        margin-top: 16px;
-        padding: 0 16px;
-      }
-      .section-label {
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--secondary-text-color);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 8px;
-      }
-      .toggle-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px 16px;
-      }
-      .toggle-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-      }
-      .toggle-label {
-        font-size: 14px;
-        color: var(--primary-text-color);
-      }
     `;
   }
 }
 
-customElements.define(
-  "sunset-predictor-card-editor",
-  SunsetPredictorCardEditor
-);
+customElements.define("sunset-predictor-card-editor", SunsetPredictorCardEditor);

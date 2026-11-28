@@ -14,13 +14,15 @@ This card requires the **Sunset Predictor integration** to be installed first: [
 
 ## Features
 
-- **Sunset quality score** (0–100) with animated SVG ring, color-coded by prediction label
-- **Prediction labels**: Low, Fair, Moderate, Good, High, Very High, Excellent, Spectacular
-- **Localized explanations** of weather conditions affecting the sunset
-- **Sunrise & sunset times** displayed in the location's timezone
-- **Weather details grid**: cloud cover, humidity, visibility, wind, rain probability, temperature, pressure, AQI
-- **Visual config editor**: set up the card entirely from the HA UI
-- Inherits your Home Assistant dark/light theme automatically
+- **Three layouts**: `full` (score ring, countdown, golden/blue hour timeline, weather chips), `compact` (two-row summary) and `tile` (one row, sits next to Home Assistant tile cards). Each layout sizes itself in the Sections view.
+- **Sunset quality score** (0–100) with a colour-coded ring and the prediction label (Low, Moderate, High, Very High)
+- **Countdown to sunset** and whether the prediction is for today or tomorrow
+- **Golden hour and blue hour** windows, computed the same way as on sunset-predictor.com (sun at +6° to civil dusk)
+- **Weather chips**: choose from clouds, humidity, rain probability, temperature, wind, visibility, pressure and AQI
+- **Follows your Home Assistant profile**: language (14 languages, including right-to-left Arabic and Hebrew), units and 12/24-hour time
+- **Tap, hold and double-tap actions** like built-in cards (tap opens the sensor's details by default)
+- **Readable in light and dark themes**; score colours can be overridden with CSS variables
+- **Visual config editor**
 
 ## Installation
 
@@ -55,45 +57,47 @@ entity: sensor.sunset_prediction
 ```yaml
 type: custom:sunset-predictor-card
 entity: sensor.sunset_prediction
-title: Sunset Tonight
-show_weather_details: true
+layout: full
+title: Sunset tonight
 show_explanation: true
-weather_items:
-  clouds: true
-  humidity: true
-  wind: true
-  temperature: true
-  visibility: false
-  rain: true
-  pressure: false
-  aqi: true
+show_timeline: true
+show_weather_details: true
+weather_items: [clouds, humidity, rain, temperature]
+units: auto
+time_format: auto
+tap_action:
+  action: more-info
 ```
 
 ### Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | Sensor entity ID (e.g., `sensor.sunset_prediction`) |
-| `title` | string | `Sunset Prediction` | Card title |
-| `show_weather_details` | boolean | `true` | Show the weather details grid |
-| `show_explanation` | boolean | `true` | Show the localized explanation text |
-| `weather_items` | object | all `true` | Toggle individual weather items (see below) |
+| `entity` | string | **required** | Sunset Predictor sensor (e.g., `sensor.sunset_prediction`) |
+| `layout` | string | `full` | `full`, `compact` or `tile` |
+| `title` | string | location from the sensor | Card title |
+| `show_explanation` | boolean | `true` | Show the explanation text (`full` only) |
+| `show_timeline` | boolean | `true` | Show the golden and blue hour timeline (`full` only) |
+| `show_weather_details` | boolean | `true` | Show weather chips (`full` only) |
+| `weather_items` | list | `[clouds, humidity, rain, temperature]` | Any of `clouds`, `humidity`, `rain`, `temperature`, `wind`, `visibility`, `pressure`, `aqi` |
+| `units` | string | `auto` | `auto` (your HA profile), `metric` or `imperial` |
+| `time_format` | string | `auto` | `auto` (your HA profile), `12h` or `24h` |
+| `tap_action` | action | `more-info` | [Standard HA action](https://www.home-assistant.io/dashboards/actions/) |
+| `hold_action` | action | `none` | Standard HA action |
+| `double_tap_action` | action | `none` | Standard HA action |
 
-#### Weather Items
+The v1 object form of `weather_items` (`clouds: true`, `visibility: false`, ...) still works.
 
-When `show_weather_details` is enabled, you can selectively show or hide individual items:
+#### Golden and blue hour
 
-```yaml
-weather_items:
-  clouds: true
-  humidity: true
-  wind: true
-  temperature: true
-  visibility: true
-  rain: true
-  pressure: true
-  aqi: true
-```
+The timeline is computed from your Home Assistant home location. If the integration is set up for a different place (its sunset time is more than 15 minutes away from the one computed at home), the timeline is hidden rather than showing wrong times.
+
+#### Theme variables
+
+| Variable | Used for |
+|----------|----------|
+| `--sp-color-epic`, `--sp-color-good`, `--sp-color-fair`, `--sp-color-poor` | Score ring, number and label for each score band (≥90, ≥70, ≥40, below 40) |
+| `--sp-color-golden-hour`, `--sp-color-blue-hour` | Timeline bands |
 
 All options can also be configured through the visual editor in the HA UI.
 

@@ -1,318 +1,419 @@
 import { css } from "lit";
 
+/*
+ * Surfaces, text and dividers come from the active HA theme. The only colour the
+ * card adds is --sp-score (set per score band, overridable with
+ * --sp-color-epic / -good / -fair / -poor in a theme or card-mod).
+ */
 export const cardStyles = css`
   :host {
     display: block;
+    height: 100%;
+    --sp-fill: rgba(var(--rgb-primary-text-color, 127, 127, 127), 0.06);
+    --sp-golden: var(--sp-color-golden-hour, #f59e0b);
+    --sp-blue: var(--sp-color-blue-hour, #6366f1);
   }
 
   ha-card {
+    height: 100%;
+    box-sizing: border-box;
     padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
     overflow: hidden;
   }
 
-  /* Header */
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
+  ha-card.actionable {
+    cursor: pointer;
   }
 
-  .header-left {
+  ha-card:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  .name {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--primary-text-color);
+    line-height: 1.3;
+  }
+
+  .secondary {
+    font-size: 12px;
+    color: var(--secondary-text-color);
+    line-height: 1.4;
+  }
+
+  .ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tn {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------- placeholder / messages ---------- */
+
+  ha-card.placeholder.full {
+    min-height: 280px;
+  }
+  ha-card.placeholder.compact {
+    min-height: 96px;
+  }
+  ha-card.placeholder.tile {
+    min-height: 56px;
+  }
+
+  ha-card.message {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  ha-card.warning {
+    color: var(--warning-color, #ffa600);
+    font-size: 14px;
+  }
+
+  /* ---------- ring ---------- */
+
+  .ring {
+    position: relative;
+    flex: none;
+  }
+
+  .ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    display: block;
+  }
+
+  .ring-track {
+    fill: none;
+    stroke: var(--sp-fill);
+  }
+
+  .ring-fill {
+    fill: none;
+    stroke: var(--sp-score);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s ease-out;
+  }
+
+  .ring-value {
+    position: absolute;
+    inset: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .ring-value .score {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--sp-score);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .compact .ring-value .score {
+    font-size: 20px;
+  }
+
+  .ring-value .max {
+    font-size: 11px;
+    color: var(--secondary-text-color);
+    margin-top: 3px;
+  }
+
+  .label {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--sp-score);
+  }
+
+  .sunset-line {
+    font-size: 14px;
+    color: var(--primary-text-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sunset-line strong {
+    font-weight: 600;
+  }
+
+  .countdown {
+    color: var(--secondary-text-color);
+  }
+
+  /* ---------- full ---------- */
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
     gap: 8px;
   }
 
-  .header-logo {
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
+  .head-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
-  .header .title {
-    font-size: 16px;
+  .pill {
+    flex: none;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--sp-fill);
+    color: var(--secondary-text-color);
+    white-space: nowrap;
+  }
+
+  .hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .hero-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .explanation {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--secondary-text-color);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ---------- timeline ---------- */
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .track {
+    position: relative;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--sp-fill);
+  }
+
+  .band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .band.golden {
+    border-start-start-radius: 4px;
+    border-end-start-radius: 4px;
+    background: linear-gradient(to right, transparent, var(--sp-golden));
+  }
+
+  .band.blue {
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    background: linear-gradient(to right, var(--sp-blue), transparent);
+  }
+
+  .rtl .band.golden {
+    background: linear-gradient(to left, transparent, var(--sp-golden));
+  }
+
+  .rtl .band.blue {
+    background: linear-gradient(to left, var(--sp-blue), transparent);
+  }
+
+  .sun {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--sp-golden);
+    border: 2px solid var(--card-background-color, var(--ha-card-background, #fff));
+    margin-top: -8px;
+    margin-inline-start: -8px;
+  }
+
+  .now {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--primary-text-color);
+    margin-inline-start: -1px;
+  }
+
+  .phases {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 12px;
+    color: var(--secondary-text-color);
+  }
+
+  .phase {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .phase.active {
+    color: var(--primary-text-color);
+    font-weight: 500;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .dot.golden {
+    background: var(--sp-golden);
+  }
+
+  .dot.blue {
+    background: var(--sp-blue);
+  }
+
+  .phase.active .dot {
+    box-shadow: 0 0 0 3px rgba(var(--rgb-primary-text-color, 127, 127, 127), 0.12);
+  }
+
+  /* ---------- chips ---------- */
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--sp-fill);
+    font-size: 13px;
     font-weight: 500;
     color: var(--primary-text-color);
   }
 
-  .header-right {
+  .chip ha-icon {
+    --mdc-icon-size: 16px;
+    color: var(--secondary-text-color);
+  }
+
+  /* ---------- compact ---------- */
+
+  ha-card.compact {
+    justify-content: center;
+  }
+
+  .compact-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .compact-text {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
     gap: 2px;
     min-width: 0;
   }
 
-  .header .location {
-    font-size: 12px;
-    color: var(--secondary-text-color);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100%;
+  .compact .label {
+    font-size: 17px;
   }
 
-  .header .updated-ago {
-    font-size: 10px;
-    color: var(--secondary-text-color);
-    opacity: 0.7;
-  }
+  /* ---------- tile ---------- */
 
-  /* Score Section */
-  .score-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 8px 0 16px;
-  }
-
-  .score-ring-container {
-    position: relative;
-    width: 140px;
-    height: 140px;
-  }
-
-  .score-ring-container svg {
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-  }
-
-  .score-ring-bg {
-    fill: none;
-    stroke: var(--divider-color, rgba(255, 255, 255, 0.05));
-    stroke-width: 8;
-  }
-
-  .score-ring-fill {
-    fill: none;
-    stroke-width: 8;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 1s ease-out, stroke 0.5s ease;
-  }
-
-  .score-glow {
-    position: absolute;
-    inset: 8px;
-    border-radius: 50%;
-    filter: blur(18px);
-    opacity: 0.4;
-    transition: background 0.5s ease;
-    pointer-events: none;
-  }
-
-  .score-value {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .score-value .number {
-    font-size: 36px;
-    font-weight: 700;
-    line-height: 1;
-    transition: color 0.5s ease;
-  }
-
-  .score-value .max {
-    font-size: 11px;
-    color: var(--secondary-text-color);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-
-  .score-label {
-    margin-top: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    transition: color 0.5s ease;
-  }
-
-  /* Explanation */
-  .explanation {
-    text-align: center;
-    font-size: 13px;
-    color: var(--secondary-text-color);
-    line-height: 1.5;
-    margin: 0 8px 16px;
-  }
-
-  /* Gradient Divider */
-  .gradient-divider {
-    height: 1px;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--divider-color, rgba(255, 255, 255, 0.1)),
-      transparent
-    );
-    margin: 0;
-  }
-
-  /* Times Section */
-  .times-section {
-    display: flex;
+  ha-card.tile {
+    padding: 10px;
     justify-content: center;
-    gap: 12px;
-    padding: 14px 0;
   }
 
-  .time-pill {
+  .tile-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px;
-    border-radius: 16px;
-    background: var(--card-background-color, rgba(255, 255, 255, 0.05));
-    border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.05));
-    transition: background 0.2s ease;
-  }
-
-  .time-pill:hover {
-    background: var(--secondary-background-color, rgba(255, 255, 255, 0.08));
-  }
-
-  .time-pill .time-icon-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-  }
-
-  .time-pill .time-icon-wrap.sunrise {
-    background: rgba(251, 191, 36, 0.2);
-    color: #fbbf24;
-  }
-
-  .time-pill .time-icon-wrap.sunset {
-    background: rgba(249, 115, 22, 0.2);
-    color: #fb923c;
-  }
-
-  .time-pill .time-icon-wrap ha-icon {
-    --mdc-icon-size: 18px;
-  }
-
-  .time-pill .time-text {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .time-pill .time-label {
-    font-size: 10px;
-    color: var(--secondary-text-color);
-    text-transform: uppercase;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-  }
-
-  .time-pill .time-value {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--primary-text-color);
-    line-height: 1.2;
-  }
-
-  /* Weather Grid */
-  .weather-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    padding: 14px 0;
-  }
-
-  .weather-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 12px 6px;
-    border-radius: 12px;
     min-width: 0;
-    background: var(--card-background-color, rgba(255, 255, 255, 0.05));
-    border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.05));
-    transition: background 0.2s ease;
   }
 
-  .weather-card:hover {
-    background: var(--secondary-background-color, rgba(255, 255, 255, 0.08));
-  }
-
-  .weather-card .weather-icon-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
+  .badge {
+    flex: none;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background: var(--divider-color, rgba(255, 255, 255, 0.05));
-    margin-bottom: 6px;
-    transition: transform 0.2s ease;
-  }
-
-  .weather-card:hover .weather-icon-wrap {
-    transform: scale(1.1);
-  }
-
-  .weather-card .weather-icon-wrap ha-icon {
-    --mdc-icon-size: 16px;
-  }
-
-  .weather-card .weather-label {
-    font-size: 9px;
-    color: var(--secondary-text-color);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 2px;
-  }
-
-  .weather-card .weather-value {
+    display: grid;
+    place-items: center;
     font-size: 14px;
     font-weight: 700;
-    color: var(--primary-text-color);
-    line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+    color: var(--sp-score);
+    position: relative;
+    isolation: isolate;
   }
 
-  .weather-card .weather-sub {
-    font-size: 10px;
-    color: var(--secondary-text-color);
-    margin-top: 1px;
+  .badge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--sp-score);
+    opacity: 0.18;
+    z-index: -1;
   }
 
-  /* Wind direction arrow */
-  .wind-dir {
-    display: inline-block;
-    font-size: 10px;
-    color: var(--secondary-text-color);
-    transition: transform 0.3s ease;
+  .tile-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
-  /* Error / Loading */
-  .error {
-    padding: 16px;
-    text-align: center;
-    color: var(--error-color, #db4437);
+  .tile .name {
+    font-size: 14px;
   }
 
-  .unavailable {
-    padding: 16px;
-    text-align: center;
-    color: var(--secondary-text-color);
+  @media (prefers-reduced-motion: reduce) {
+    .ring-fill {
+      transition: none;
+    }
   }
 `;

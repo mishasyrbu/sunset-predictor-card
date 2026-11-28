@@ -1,4 +1,5 @@
 export interface HassEntity {
+  entity_id?: string;
   state: string;
   attributes: Record<string, unknown>;
   last_updated?: string;
@@ -6,168 +7,197 @@ export interface HassEntity {
 
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
+  language?: string;
+  locale?: {
+    language?: string;
+    time_format?: "language" | "system" | "12" | "24";
+  };
+  config?: {
+    latitude?: number;
+    longitude?: number;
+    unit_system?: { temperature?: string; length?: string };
+  };
+  themes?: { darkMode?: boolean };
 }
 
 export const WEATHER_ITEMS = [
   "clouds",
   "humidity",
-  "wind",
-  "temperature",
-  "visibility",
   "rain",
+  "temperature",
+  "wind",
+  "visibility",
   "pressure",
   "aqi",
 ] as const;
 
 export type WeatherItemKey = (typeof WEATHER_ITEMS)[number];
 
-export type UnitSystem = "metric" | "imperial";
-export type TimeFormat = "12h" | "24h" | "auto";
+export type Layout = "full" | "compact" | "tile";
+export type UnitSystem = "auto" | "metric" | "imperial";
+export type TimeFormat = "auto" | "12h" | "24h";
+
+export interface ActionConfig {
+  action: "more-info" | "toggle" | "navigate" | "url" | "perform-action" | "call-service" | "assist" | "none";
+  [key: string]: unknown;
+}
 
 export interface CardConfig {
   type: string;
   entity: string;
+  layout?: Layout;
   title?: string;
-  show_weather_details?: boolean;
   show_explanation?: boolean;
+  show_timeline?: boolean;
+  show_weather_details?: boolean;
+  /** List of items to show. The v1 object form ({ clouds: true, ... }) is still accepted. */
+  weather_items?: WeatherItemKey[] | Partial<Record<WeatherItemKey, boolean>>;
   units?: UnitSystem;
   time_format?: TimeFormat;
-  weather_items?: Partial<Record<WeatherItemKey, boolean>>;
+  tap_action?: ActionConfig;
+  hold_action?: ActionConfig;
+  double_tap_action?: ActionConfig;
 }
 
 export interface SunsetPredictionAttributes {
   [key: string]: unknown;
-  label: string;
-  explanation: string;
-  confidence: string;
-  target_date: string;
-  sunset_time: string;
-  sunrise_time: string;
-  timezone: string;
-  location: string;
-  cloud_cover: number;
-  humidity: number;
-  visibility: number;
-  wind_speed: number;
-  wind_degree: number;
-  rain_probability: number;
-  condition: string;
-  temperature: number;
-  dew_point: number;
-  pressure: number;
-  aqi: number;
+  label?: string;
+  explanation?: string;
+  confidence?: string;
+  target_date?: string;
+  sunset_time?: string;
+  sunrise_time?: string;
+  timezone?: string;
+  location?: string;
+  cloud_cover?: number;
+  humidity?: number;
+  visibility?: number;
+  wind_speed?: number;
+  wind_degree?: number;
+  rain_probability?: number;
+  condition?: string;
+  temperature?: number;
+  dew_point?: number;
+  pressure?: number;
+  aqi?: number;
+  friendly_name?: string;
 }
 
-export const DEFAULT_WEATHER_ITEMS: Record<WeatherItemKey, boolean> = {
-  clouds: true,
-  humidity: true,
-  wind: true,
-  temperature: true,
-  visibility: true,
-  rain: true,
-  pressure: true,
-  aqi: true,
-};
+export const DEFAULT_WEATHER_ITEMS: WeatherItemKey[] = ["clouds", "humidity", "rain", "temperature"];
 
 export const DEFAULT_CONFIG: Partial<CardConfig> = {
-  show_weather_details: true,
+  layout: "full",
   show_explanation: true,
-  units: "metric",
+  show_timeline: true,
+  show_weather_details: true,
+  units: "auto",
   time_format: "auto",
-  weather_items: { ...DEFAULT_WEATHER_ITEMS },
+  tap_action: { action: "more-info" },
 };
 
-/* Score-based palette system matching sunset-predictor.com */
-export interface ScorePalette {
-  ring: string;   // stroke color for SVG ring
-  glow: string;   // glow/shadow color
-  text: string;   // score number color
-  label: string;  // label text color
+/** Normalise list or legacy object form of `weather_items` to an ordered list. */
+export function resolveWeatherItems(items: CardConfig["weather_items"]): WeatherItemKey[] {
+  if (items === undefined) return [...DEFAULT_WEATHER_ITEMS];
+  if (Array.isArray(items)) {
+    return WEATHER_ITEMS.filter((key) => items.includes(key));
+  }
+  // v1 object form: every item defaulted to on, so only `false` hides one.
+  return WEATHER_ITEMS.filter((key) => items[key] !== false);
 }
 
-export const SCORE_PALETTES: Record<string, ScorePalette> = {
-  epic: {
-    ring: "#a78bfa",   // purple-400
-    glow: "rgba(139, 92, 246, 0.3)",
-    text: "#a78bfa",
-    label: "#c084fc",  // purple-300
-  },
-  good: {
-    ring: "#f97316",   // orange-500
-    glow: "rgba(249, 115, 22, 0.3)",
-    text: "#fb923c",   // orange-400
-    label: "#fdba74",  // orange-300
-  },
-  fair: {
-    ring: "#facc15",   // yellow-400
-    glow: "rgba(245, 158, 11, 0.25)",
-    text: "#fbbf24",   // amber-400
-    label: "#fcd34d",  // amber-300
-  },
-  poor: {
-    ring: "#94a3b8",   // slate-400
-    glow: "rgba(100, 116, 139, 0.2)",
-    text: "#94a3b8",
-    label: "#cbd5e1",  // slate-300
-  },
-};
-
-export function getPalette(score: number): ScorePalette {
-  if (score >= 90) return SCORE_PALETTES.epic;
-  if (score >= 70) return SCORE_PALETTES.good;
-  if (score >= 40) return SCORE_PALETTES.fair;
-  return SCORE_PALETTES.poor;
+/** True for a sensor entity created by the Sunset Predictor integration. */
+export function isSunsetPredictorEntity(entityId: string, entity: HassEntity | undefined): boolean {
+  if (!entityId.startsWith("sensor.") || !entity) return false;
+  const attrs = entity.attributes;
+  return "sunset_time" in attrs && "label" in attrs && "target_date" in attrs;
 }
 
-export const AQI_LABELS: Record<number, string> = {
-  1: "Good",
-  2: "Fair",
-  3: "Moderate",
-  4: "Poor",
-  5: "Very Poor",
+/* Score bands follow the API thresholds (Very High ≥90, High ≥70, Moderate ≥40, Low). */
+export type ScoreBand = "epic" | "good" | "fair" | "poor";
+
+export function getScoreBand(score: number): ScoreBand {
+  if (score >= 90) return "epic";
+  if (score >= 70) return "good";
+  if (score >= 40) return "fair";
+  return "poor";
+}
+
+/**
+ * Band colours per theme. Dark values match sunset-predictor.com; light values
+ * are darker shades of the same hues so text keeps ≥4.5:1 contrast on white.
+ */
+export const SCORE_COLORS: Record<"dark" | "light", Record<ScoreBand, string>> = {
+  dark: { epic: "#a78bfa", good: "#fb923c", fair: "#fbbf24", poor: "#94a3b8" },
+  light: { epic: "#6d28d9", good: "#c2410c", fair: "#a16207", poor: "#475569" },
 };
+
+export function shouldUseImperial(hass: HomeAssistant | undefined, units: UnitSystem | undefined): boolean {
+  if (units === "imperial") return true;
+  if (units === "metric") return false;
+  return hass?.config?.unit_system?.temperature === "°F";
+}
+
+/** Rain probability arrives as 0–1 from the API; tolerate a value already in percent. */
+export function rainPercent(raw: number): number {
+  return raw <= 1 ? Math.round(raw * 100) : Math.round(raw);
+}
 
 export function formatWeatherValue(
   key: WeatherItemKey,
   raw: number | null | undefined,
   imperial: boolean
 ): string {
-  if (raw == null) return "—";
+  if (raw == null || Number.isNaN(raw)) return "—";
   switch (key) {
     case "clouds":
-      return `${raw}%`;
     case "humidity":
-      return `${raw}%`;
-    case "wind":
-      return imperial
-        ? `${(raw * 2.237).toFixed(1)} mph`
-        : `${raw.toFixed(1)} m/s`;
-    case "temperature":
-      return imperial
-        ? `${(raw * 9 / 5 + 32).toFixed(1)}°F`
-        : `${raw.toFixed(1)}°C`;
-    case "visibility":
-      return imperial
-        ? `${(raw / 1609.34).toFixed(1)} mi`
-        : `${(raw / 1000).toFixed(1)} km`;
+      return `${Math.round(raw)}%`;
     case "rain":
-      return `${raw}%`;
+      return `${rainPercent(raw)}%`;
+    case "wind":
+      return imperial ? `${(raw * 2.237).toFixed(1)} mph` : `${raw.toFixed(1)} m/s`;
+    case "temperature":
+      return imperial ? `${Math.round((raw * 9) / 5 + 32)}°F` : `${Math.round(raw)}°C`;
+    case "visibility":
+      return imperial ? `${(raw / 1609.34).toFixed(1)} mi` : `${(raw / 1000).toFixed(1)} km`;
     case "pressure":
-      return imperial
-        ? `${(raw * 0.02953).toFixed(2)} inHg`
-        : `${raw} hPa`;
+      return imperial ? `${(raw * 0.02953).toFixed(2)} inHg` : `${Math.round(raw)} hPa`;
     case "aqi":
       return `${raw}/5`;
   }
 }
 
+/** Sensor attribute holding each weather item's raw value. */
+export const WEATHER_ATTRIBUTE: Record<WeatherItemKey, keyof SunsetPredictionAttributes> = {
+  clouds: "cloud_cover",
+  humidity: "humidity",
+  rain: "rain_probability",
+  temperature: "temperature",
+  wind: "wind_speed",
+  visibility: "visibility",
+  pressure: "pressure",
+  aqi: "aqi",
+};
+
+export const WEATHER_ICON: Record<WeatherItemKey, string> = {
+  clouds: "mdi:weather-cloudy",
+  humidity: "mdi:water-percent",
+  rain: "mdi:weather-rainy",
+  temperature: "mdi:thermometer",
+  wind: "mdi:weather-windy",
+  visibility: "mdi:eye-outline",
+  pressure: "mdi:gauge",
+  aqi: "mdi:leaf",
+};
+
+/** English labels for the editor (the editor follows HA's own English-first convention). */
 export const WEATHER_ITEM_LABELS: Record<WeatherItemKey, string> = {
   clouds: "Clouds",
   humidity: "Humidity",
-  wind: "Wind",
-  temperature: "Temperature",
-  visibility: "Visibility",
   rain: "Rain probability",
+  temperature: "Temperature",
+  wind: "Wind",
+  visibility: "Visibility",
   pressure: "Pressure",
   aqi: "Air quality (AQI)",
 };
