@@ -253,6 +253,29 @@ export const cardStyles = css`
     background: linear-gradient(to left, var(--sp-blue), transparent);
   }
 
+  /* Morning: blue hour leads up to the sunrise, golden hour follows it. */
+  .morning .band.blue {
+    border-radius: 0;
+    border-start-start-radius: 4px;
+    border-end-start-radius: 4px;
+    background: linear-gradient(to right, transparent, var(--sp-blue));
+  }
+
+  .morning .band.golden {
+    border-radius: 0;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    background: linear-gradient(to right, var(--sp-golden), transparent);
+  }
+
+  .rtl .morning .band.blue {
+    background: linear-gradient(to left, transparent, var(--sp-blue));
+  }
+
+  .rtl .morning .band.golden {
+    background: linear-gradient(to left, var(--sp-golden), transparent);
+  }
+
   .sun {
     position: absolute;
     top: 50%;
@@ -405,6 +428,14 @@ export const cardStyles = css`
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+
+  /* Marks a sunrise time in the tile's one-line summary. */
+  .event-icon {
+    --mdc-icon-size: 14px;
+    display: inline-flex;
+    vertical-align: middle;
+    margin-inline-end: 3px;
   }
 
   .tile .name {

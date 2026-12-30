@@ -6,6 +6,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-30
+
+Sunrise mode. Needs the Sunset Predictor integration 1.3.0 or newer; with an older integration, and on the "Sunset Prediction" sensor, the card looks exactly as in 2.0.
+
+### Added
+- The card follows the sensor's `prediction_type` attribute. On the integration's new "Next sun event" sensor it shows the sunset forecast during the day and the next sunrise once the sunset is over: the sunrise time, a countdown to it, and "Today" / "Tomorrow" for its date.
+- Morning timeline for a sunrise: blue hour (civil dawn to sunrise), then golden hour (sunrise to sun at +6°), computed with the same SunCalc formulas as the evening one and hidden under the same rule when the sensor is set up for a different place.
+- In the `tile` layout a sunrise icon marks the time, since the tile has no "Sunset" / "Sunrise" label.
+- The editor's entity field explains the difference between the two sensors.
+
+### Changed
+- The card picker description mentions the sunrise.
+
+## [2.0.1] - 2026-11-28
+
+### Documentation
+- New README screenshots for the redesigned card, in dark and light themes.
+
 ## [2.0.0] - 2026-11-28
 
 Redesign. Existing configs keep working; see "Changed" for defaults that differ.
@@ -99,7 +117,10 @@ bundled `dist/sunset-predictor-card.js` is byte-identical to v1.1.3.
 - LovelaceCard editor for entity selection and configuration.
 - HACS plugin packaging (`hacs.json`).
 
-[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.5...HEAD
+[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.0.1...v2.1.0
+[2.0.1]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.6...v2.0.0
 [1.1.5]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.2...v1.1.3

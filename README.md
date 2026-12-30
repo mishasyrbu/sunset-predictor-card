@@ -2,7 +2,7 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 
-A custom Lovelace card for Home Assistant that displays sunset quality predictions from [sunset-predictor.com](https://sunset-predictor.com/).
+A custom Lovelace card for Home Assistant that displays sunset and sunrise quality predictions from [sunset-predictor.com](https://sunset-predictor.com/).
 
 | | Full | Compact and tile |
 |---|:---:|:---:|
@@ -13,12 +13,15 @@ A custom Lovelace card for Home Assistant that displays sunset quality predictio
 
 This card requires the **Sunset Predictor integration** to be installed first: [ha-sunset-predictor](https://github.com/mishasyrbu/ha-sunset-predictor)
 
+Showing the sunrise forecast needs integration **1.3.0 or newer**. With an older integration the card works as before and shows the sunset.
+
 ## Features
 
 - **Three layouts**: `full` (score ring, countdown, golden/blue hour timeline, weather chips), `compact` (two-row summary) and `tile` (one row, sits next to Home Assistant tile cards). Each layout sizes itself in the Sections view.
 - **Sunset quality score** (0–100) with a colour-coded ring and the prediction label (Low, Moderate, High, Very High)
-- **Countdown to sunset** and whether the prediction is for today or tomorrow
-- **Golden hour and blue hour** windows, computed the same way as on sunset-predictor.com (sun at +6° to civil dusk)
+- **Sunrise after sunset**: on the integration's "Next sun event" sensor the card shows the sunset forecast during the day and switches to the next sunrise once the sunset is over
+- **Countdown to the sunset or sunrise** and whether the prediction is for today or tomorrow
+- **Golden hour and blue hour** windows, computed the same way as on sunset-predictor.com (evening: sun at +6° to civil dusk; morning: civil dawn to sun at +6°)
 - **Weather chips**: choose from clouds, humidity, rain probability, temperature, wind, visibility, pressure and AQI
 - **Follows your Home Assistant profile**: language (14 languages, including right-to-left Arabic and Hebrew), units and 12/24-hour time
 - **Tap, hold and double-tap actions** like built-in cards (tap opens the sensor's details by default)
@@ -70,11 +73,27 @@ tap_action:
   action: more-info
 ```
 
+### Sunset only, or sunset and sunrise
+
+The integration (1.3.0 or newer) has two sensors, and the card works with either. Entity ids can differ on your system; pick the sensor by name in the card editor.
+
+| Sensor | What the card shows |
+|--------|---------------------|
+| **Next sun event** (`sensor.sunset_predictor_next_sun_event`) | The sunset forecast until 30 minutes after sunset, then the forecast for the next sunrise, and the sunset again 30 minutes after sunrise |
+| **Sunset Prediction** (`sensor.sunset_predictor_sunset_prediction`) | Always the sunset forecast |
+
+```yaml
+type: custom:sunset-predictor-card
+entity: sensor.sunset_predictor_next_sun_event
+```
+
+The card follows the sensor's `prediction_type` attribute. For a sunrise it shows the sunrise time, counts down to it, and draws the morning timeline: blue hour before sunrise, golden hour after it. In the `tile` layout a sunrise icon marks the time.
+
 ### Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `entity` | string | **required** | Sunset Predictor sensor (e.g., `sensor.sunset_prediction`) |
+| `entity` | string | **required** | Sunset Predictor sensor: "Sunset Prediction" or "Next sun event" (see above) |
 | `layout` | string | `full` | `full`, `compact` or `tile` |
 | `title` | string | location from the sensor | Card title |
 | `show_explanation` | boolean | `true` | Show the explanation text (`full` only) |
@@ -91,7 +110,9 @@ The v1 object form of `weather_items` (`clouds: true`, `visibility: false`, ...)
 
 #### Golden and blue hour
 
-The timeline is computed from your Home Assistant home location. If the integration is set up for a different place (its sunset time is more than 15 minutes away from the one computed at home), the timeline is hidden rather than showing wrong times.
+The timeline is computed from your Home Assistant home location. If the integration is set up for a different place (its sunset or sunrise time is more than 15 minutes away from the one computed at home), the timeline is hidden rather than showing wrong times.
+
+For a sunset the timeline runs golden hour, sunset, blue hour. For a sunrise it runs blue hour, sunrise, golden hour.
 
 #### Theme variables
 

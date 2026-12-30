@@ -1,10 +1,12 @@
 /*
- * Evening sun-phase times for the golden/blue hour timeline.
+ * Sun-phase times for the golden/blue hour timeline.
  *
  * A minimal port of the SunCalc formulas (https://github.com/mourner/suncalc,
  * BSD-2-Clause) that sunset-predictor.com uses, so the card's windows match
- * the website: golden hour starts when the sun drops to +6°, the sun sets at
- * -0.833°, and blue hour ends at civil dusk (-6°).
+ * the website. Evening: golden hour starts when the sun drops to +6°, the sun
+ * sets at -0.833°, and blue hour ends at civil dusk (-6°). Morning is the
+ * mirror: blue hour starts at civil dawn (-6°), the sun rises at -0.833°, and
+ * golden hour ends when the sun reaches +6°.
  */
 
 const RAD = Math.PI / 180;
@@ -35,8 +37,13 @@ function hourAngle(h: number, phi: number, dec: number): number {
   return Math.acos((Math.sin(h) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
 }
 
-/** Time in the evening when the sun's centre reaches `altitudeDeg`, or null if it never does. */
-function eveningTimeAt(altitudeDeg: number, date: Date, lat: number, lon: number): Date | null {
+type DayHalf = "morning" | "evening";
+
+/**
+ * Time in the morning or evening of `date`'s solar day when the sun's centre
+ * reaches `altitudeDeg`, or null if it never does.
+ */
+function timeAt(half: DayHalf, altitudeDeg: number, date: Date, lat: number, lon: number): Date | null {
   const lw = RAD * -lon;
   const phi = RAD * lat;
   const n = julianCycle(toDays(date), lw);
@@ -46,7 +53,11 @@ function eveningTimeAt(altitudeDeg: number, date: Date, lat: number, lon: number
   const dec = declination(l);
   const w = hourAngle(altitudeDeg * RAD, phi, dec);
   if (Number.isNaN(w)) return null;
-  return fromJulian(solarTransitJ(approxTransit(w, lw, n), m, l));
+  const evening = solarTransitJ(approxTransit(w, lw, n), m, l);
+  if (half === "evening") return fromJulian(evening);
+  // The morning crossing is as long before solar noon as the evening one is after it.
+  const noon = solarTransitJ(ds, m, l);
+  return fromJulian(noon - (evening - noon));
 }
 
 export interface EveningPhases {
@@ -71,14 +82,43 @@ export function getEveningPhases(apiSunset: Date, lat: number, lon: number): Eve
   if (Number.isNaN(apiSunset.getTime()) || !Number.isFinite(lat) || !Number.isFinite(lon)) {
     return null;
   }
-  const sunset = eveningTimeAt(-0.833, apiSunset, lat, lon);
-  const golden = eveningTimeAt(6, apiSunset, lat, lon);
-  const dusk = eveningTimeAt(-6, apiSunset, lat, lon);
+  const sunset = timeAt("evening", -0.833, apiSunset, lat, lon);
+  const golden = timeAt("evening", 6, apiSunset, lat, lon);
+  const dusk = timeAt("evening", -6, apiSunset, lat, lon);
   if (!sunset || !golden || !dusk) return null;
   if (Math.abs(sunset.getTime() - apiSunset.getTime()) > MAX_SUNSET_DRIFT_MS) return null;
   return {
     goldenStart: new Date(apiSunset.getTime() - (sunset.getTime() - golden.getTime())),
     sunset: apiSunset,
     blueEnd: new Date(apiSunset.getTime() + (dusk.getTime() - sunset.getTime())),
+  };
+}
+
+export interface MorningPhases {
+  blueStart: Date;
+  sunrise: Date;
+  goldenEnd: Date;
+}
+
+/**
+ * Blue hour start and golden hour end around `apiSunrise`, computed at `lat`/`lon`.
+ *
+ * The morning mirror of getEveningPhases, with the same guard: null when the
+ * sunrise computed at Home Assistant's home location is more than
+ * MAX_SUNSET_DRIFT_MS away from the sensor's sunrise.
+ */
+export function getMorningPhases(apiSunrise: Date, lat: number, lon: number): MorningPhases | null {
+  if (Number.isNaN(apiSunrise.getTime()) || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return null;
+  }
+  const sunrise = timeAt("morning", -0.833, apiSunrise, lat, lon);
+  const golden = timeAt("morning", 6, apiSunrise, lat, lon);
+  const dawn = timeAt("morning", -6, apiSunrise, lat, lon);
+  if (!sunrise || !golden || !dawn) return null;
+  if (Math.abs(sunrise.getTime() - apiSunrise.getTime()) > MAX_SUNSET_DRIFT_MS) return null;
+  return {
+    blueStart: new Date(apiSunrise.getTime() - (sunrise.getTime() - dawn.getTime())),
+    sunrise: apiSunrise,
+    goldenEnd: new Date(apiSunrise.getTime() + (golden.getTime() - sunrise.getTime())),
   };
 }
