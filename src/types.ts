@@ -65,6 +65,8 @@ export interface SunsetPredictionAttributes {
   explanation?: string;
   confidence?: string;
   target_date?: string;
+  /** "sunset" or "sunrise": the event the score is for. Sent by integration 1.3.0 and newer. */
+  prediction_type?: string;
   sunset_time?: string;
   sunrise_time?: string;
   timezone?: string;

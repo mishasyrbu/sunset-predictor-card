@@ -30,6 +30,8 @@ const LABELS: Record<string, string> = {
 };
 
 const HELPERS: Record<string, string> = {
+  entity:
+    "“Next sun event” shows the sunrise forecast once the sunset is over (integration 1.3.0 or newer). “Sunset Prediction” always shows the sunset.",
   show_timeline: "Uses your Home Assistant home location. Hidden when the sensor is set up for a different place.",
 };
 

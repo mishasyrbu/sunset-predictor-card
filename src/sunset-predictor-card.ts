@@ -19,7 +19,7 @@ import {
 } from "./types";
 import { RTL_LANGUAGES, resolveLanguage, translate, translateLabel, StringKey } from "./i18n";
 import { formatCountdown, formatTargetDay, formatTime, intlLocale, resolveHour12, TimeContext } from "./format";
-import { EveningPhases, getEveningPhases } from "./sun";
+import { EventWindows, Phase, SunEventKind, getEventKind, getEventState } from "./event";
 import { GestureController, fireAction, hasAction } from "./actions";
 import { cardStyles } from "./styles";
 import "./editor";
@@ -27,8 +27,6 @@ import "./editor";
 const RING_RADIUS = 52;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const TICK_MS = 30_000;
-
-type Phase = "before" | "golden" | "blue" | "after";
 
 interface ViewModel {
   score: number;
@@ -38,10 +36,12 @@ interface ViewModel {
   day: string;
   confidence: string;
   explanation: string;
-  sunsetText: string;
+  /** "sunset", or "sunrise" when the sensor scores the next sunrise. */
+  kind: SunEventKind;
+  eventText: string;
   countdown: string;
   phase: Phase;
-  phases: EveningPhases | null;
+  windows: EventWindows | null;
   time: TimeContext;
   attrs: SunsetPredictionAttributes;
 }
@@ -184,7 +184,7 @@ class SunsetPredictorCard extends LitElement {
 
   private _title(stateObj: HassEntity): string {
     const attrs = stateObj.attributes as SunsetPredictionAttributes;
-    return this._config?.title || attrs.location || attrs.friendly_name || this._t("sunset");
+    return this._config?.title || attrs.location || attrs.friendly_name || this._t(getEventKind(attrs));
   }
 
   private _viewModel(stateObj: HassEntity, score: number): ViewModel {
@@ -198,27 +198,8 @@ class SunsetPredictorCard extends LitElement {
       timeZone: attrs.timezone || undefined,
     };
     const now = new Date(this._now);
-    const sunset = attrs.sunset_time ? new Date(attrs.sunset_time) : null;
-    const validSunset = sunset && !Number.isNaN(sunset.getTime()) ? sunset : null;
-
-    const lat = this.hass?.config?.latitude;
-    const lon = this.hass?.config?.longitude;
-    const phases =
-      validSunset && lat !== undefined && lon !== undefined ? getEveningPhases(validSunset, lat, lon) : null;
-
-    let phase: Phase = "after";
-    if (validSunset) {
-      const t = now.getTime();
-      if (phases && t >= phases.sunset.getTime()) {
-        phase = t < phases.blueEnd.getTime() ? "blue" : "after";
-      } else if (t < validSunset.getTime()) {
-        phase = phases && t >= phases.goldenStart.getTime() ? "golden" : "before";
-      }
-    }
-    const countdown =
-      validSunset && (phase === "before" || phase === "golden")
-        ? formatCountdown(validSunset.getTime() - now.getTime(), lang, locale)
-        : "";
+    const event = getEventState(attrs, now, this.hass?.config?.latitude, this.hass?.config?.longitude);
+    const countdown = event.msUntil !== null ? formatCountdown(event.msUntil, lang, locale) : "";
 
     const confidenceKey = `confidence_${(attrs.confidence ?? "").toLowerCase()}` as StringKey;
     const confidence = ["confidence_high", "confidence_medium", "confidence_low"].includes(confidenceKey)
@@ -233,17 +214,18 @@ class SunsetPredictorCard extends LitElement {
       day: formatTargetDay(attrs.target_date, now, time.timeZone, lang, locale),
       confidence,
       explanation: attrs.explanation ?? "",
-      sunsetText: formatTime(validSunset, time),
+      kind: event.kind,
+      eventText: formatTime(event.event, time),
       countdown,
-      phase,
-      phases,
+      phase: event.phase,
+      windows: event.windows,
       time,
       attrs,
     };
   }
 
   private _summary(vm: ViewModel): string {
-    return `${vm.title}: ${vm.label}, ${vm.score}/100. ${this._t("sunset")} ${vm.sunsetText}${vm.countdown ? `, ${vm.countdown}` : ""}`;
+    return `${vm.title}: ${vm.label}, ${vm.score}/100. ${this._t(vm.kind)} ${vm.eventText}${vm.countdown ? `, ${vm.countdown}` : ""}`;
   }
 
   /* ---------- pieces ---------- */
@@ -272,42 +254,47 @@ class SunsetPredictorCard extends LitElement {
     `;
   }
 
-  private _sunsetLine(vm: ViewModel): TemplateResult {
+  private _eventLine(vm: ViewModel): TemplateResult {
     return html`<span class="sunset-line"
-      >${this._t("sunset")} <strong>${vm.sunsetText}</strong>${vm.countdown
+      >${this._t(vm.kind)} <strong>${vm.eventText}</strong>${vm.countdown
         ? html`<span class="countdown"> · ${vm.countdown}</span>`
         : nothing}</span
     >`;
   }
 
   private _timeline(vm: ViewModel): TemplateResult | typeof nothing {
-    const p = vm.phases;
-    if (!p) return nothing;
-    const start = p.goldenStart.getTime() - 30 * 60_000;
-    const end = p.blueEnd.getTime() + 15 * 60_000;
+    const w = vm.windows;
+    if (!w) return nothing;
+    // Evening: golden hour, sunset, blue hour. Morning: blue hour, sunrise, golden hour.
+    const morning = vm.kind === "sunrise";
+    const first = morning ? w.blueStart.getTime() : w.goldenStart.getTime();
+    const last = morning ? w.goldenEnd.getTime() : w.blueEnd.getTime();
+    const eventAt = morning ? w.goldenStart.getTime() : w.blueStart.getTime();
+    const start = first - 30 * 60_000;
+    const end = last + 15 * 60_000;
     const pos = (t: number) => `${(((t - start) / (end - start)) * 100).toFixed(2)}%`;
     const width = (a: number, b: number) => `${(((b - a) / (end - start)) * 100).toFixed(2)}%`;
     const now = this._now;
     const showNow = now >= start && now <= end;
-    const goldenText = `${formatTime(p.goldenStart, vm.time)}–${formatTime(p.sunset, vm.time)}`;
-    const blueText = `${formatTime(p.sunset, vm.time)}–${formatTime(p.blueEnd, vm.time)}`;
+    const goldenText = `${formatTime(w.goldenStart, vm.time)}–${formatTime(w.goldenEnd, vm.time)}`;
+    const blueText = `${formatTime(w.blueStart, vm.time)}–${formatTime(w.blueEnd, vm.time)}`;
+
+    const golden = html`<span class="phase ${vm.phase === "golden" ? "active" : ""}">
+      <span class="dot golden"></span>${this._t("golden_hour")} <span class="tn">${goldenText}</span>
+    </span>`;
+    const blue = html`<span class="phase ${vm.phase === "blue" ? "active" : ""}">
+      <span class="dot blue"></span>${this._t("blue_hour")} <span class="tn">${blueText}</span>
+    </span>`;
 
     return html`
-      <div class="timeline">
+      <div class="timeline ${morning ? "morning" : ""}">
         <div class="track" aria-hidden="true">
-          <span class="band golden" style="inset-inline-start:${pos(p.goldenStart.getTime())};width:${width(p.goldenStart.getTime(), p.sunset.getTime())}"></span>
-          <span class="band blue" style="inset-inline-start:${pos(p.sunset.getTime())};width:${width(p.sunset.getTime(), p.blueEnd.getTime())}"></span>
-          <span class="sun" style="inset-inline-start:${pos(p.sunset.getTime())}"></span>
+          <span class="band golden" style="inset-inline-start:${pos(w.goldenStart.getTime())};width:${width(w.goldenStart.getTime(), w.goldenEnd.getTime())}"></span>
+          <span class="band blue" style="inset-inline-start:${pos(w.blueStart.getTime())};width:${width(w.blueStart.getTime(), w.blueEnd.getTime())}"></span>
+          <span class="sun" style="inset-inline-start:${pos(eventAt)}"></span>
           ${showNow ? html`<span class="now" style="inset-inline-start:${pos(now)}"></span>` : nothing}
         </div>
-        <div class="phases">
-          <span class="phase ${vm.phase === "golden" ? "active" : ""}">
-            <span class="dot golden"></span>${this._t("golden_hour")} <span class="tn">${goldenText}</span>
-          </span>
-          <span class="phase ${vm.phase === "blue" ? "active" : ""}">
-            <span class="dot blue"></span>${this._t("blue_hour")} <span class="tn">${blueText}</span>
-          </span>
-        </div>
+        <div class="phases">${morning ? html`${blue}${golden}` : html`${golden}${blue}`}</div>
       </div>
     `;
   }
@@ -354,7 +341,7 @@ class SunsetPredictorCard extends LitElement {
         ${this._ring(vm, 84, 11, true)}
         <div class="hero-text">
           <span class="label">${vm.label}</span>
-          ${this._sunsetLine(vm)}
+          ${this._eventLine(vm)}
         </div>
       </div>
       ${c.show_explanation !== false && vm.explanation
@@ -374,7 +361,7 @@ class SunsetPredictorCard extends LitElement {
         ${this._ring(vm, 64, 12, false)}
         <div class="compact-text">
           <span class="label ellipsis">${vm.label}</span>
-          <span class="sunset-line ellipsis">${this._t("sunset")} <strong>${vm.sunsetText}</strong></span>
+          <span class="sunset-line ellipsis">${this._t(vm.kind)} <strong>${vm.eventText}</strong></span>
           <span class="secondary ellipsis">${meta}</span>
         </div>
       </div>
@@ -382,16 +369,31 @@ class SunsetPredictorCard extends LitElement {
   }
 
   private _renderTile(vm: ViewModel): TemplateResult {
-    const secondary = [vm.label, vm.sunsetText, vm.countdown].filter(Boolean).join(" · ");
+    const secondary = [vm.label, vm.eventText, vm.countdown].filter(Boolean).join(" · ");
     return html`
       <div class="tile-row">
         <span class="badge" role="img" aria-label="${vm.label}, ${vm.score}/100">${vm.score}</span>
         <div class="tile-text">
           <span class="name ellipsis">${vm.title}</span>
-          <span class="secondary ellipsis">${secondary}</span>
+          ${vm.kind === "sunrise"
+            ? this._tileSunriseLine(vm)
+            : html`<span class="secondary ellipsis">${secondary}</span>`}
         </div>
       </div>
     `;
+  }
+
+  /**
+   * The tile has no room for a "Sunset" label, and a translated "Sunrise" would push
+   * the time out of view in most languages. An icon marks the sunrise instead.
+   */
+  private _tileSunriseLine(vm: ViewModel): TemplateResult {
+    const before = vm.label ? `${vm.label} · ` : "";
+    const after = [vm.eventText, vm.countdown].filter(Boolean).join(" · ");
+    return html`<span class="secondary ellipsis"
+      >${before}<ha-icon class="event-icon" icon="mdi:weather-sunset-up"></ha-icon
+      ><span class="visually-hidden">${this._t("sunrise")} </span>${after}</span
+    >`;
   }
 }
 
@@ -407,7 +409,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "sunset-predictor-card",
   name: "Sunset Predictor",
-  description: "Tonight's sunset quality score, countdown and golden hour from sunset-predictor.com",
+  description: "Sunset or next sunrise quality score, countdown and golden hour from sunset-predictor.com",
   preview: true,
   documentationURL: "https://github.com/mishasyrbu/sunset-predictor-card",
 });
