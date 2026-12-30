@@ -1,6 +1,6 @@
 {
   "name": "sunset-predictor-card",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Home Assistant custom card for Sunset Predictor",
   "main": "dist/sunset-predictor-card.js",
   "scripts": {

@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
+A cleaner score ring and a sunset / sunrise icon. No configuration changes.
+
+### Changed
+- The score ring of the `full` layout shows the number alone; the `/100` under it is gone. Screen readers still hear the score as "72/100".
+- A sunset or sunrise icon leads the event line in all three layouts: before "Sunset" / "Sunrise" in `full` and `compact`, before the time in `tile`. The arrow above the sun points down for a sunset and up for a sunrise.
+- The card draws this icon pair itself. Home Assistant's `mdi:weather-sunset-down` and `mdi:weather-sunset-up` differ only by a small chevron under the sun, which is hard to see at 14–16 px.
+- `tile`: the icon now marks a sunset too. 2.1.0 marked only the sunrise, with Home Assistant's icon.
+- `tile`: the icon takes about 17 px of the line, so a long label and the countdown fit whole in fewer cases than before. When the line is too long the countdown shortens first and is left out once only a stub of it would show, then the label shortens.
+
+### Fixed
+- `compact`: the time is no longer cut off on a narrow card or after a long word (for example "Sonnenuntergang 17:…" in German). The word shortens first; on a card narrower than about 225 px the icon stands in for it.
+- `tile`: the time is no longer cut off after a long label on a narrow card.
+
 ## [2.1.0] - 2026-12-30
 
 Sunrise mode. Needs the Sunset Predictor integration 1.3.0 or newer; with an older integration, and on the "Sunset Prediction" sensor, the card looks exactly as in 2.0.
@@ -117,7 +132,8 @@ bundled `dist/sunset-predictor-card.js` is byte-identical to v1.1.3.
 - LovelaceCard editor for entity selection and configuration.
 - HACS plugin packaging (`hacs.json`).
 
-[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/mishasyrbu/sunset-predictor-card/compare/v1.1.6...v2.0.0

@@ -135,12 +135,6 @@ export const cardStyles = css`
     font-size: 20px;
   }
 
-  .ring-value .max {
-    font-size: 11px;
-    color: var(--secondary-text-color);
-    margin-top: 3px;
-  }
-
   .label {
     font-size: 22px;
     font-weight: 600;
@@ -160,6 +154,21 @@ export const cardStyles = css`
 
   .countdown {
     color: var(--secondary-text-color);
+  }
+
+  /* ---------- sunset / sunrise mark ---------- */
+
+  .event-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -3px;
+    margin-inline-end: 4px;
   }
 
   /* ---------- full ---------- */
@@ -385,6 +394,46 @@ export const cardStyles = css`
     font-size: 17px;
   }
 
+  /*
+   * The event line: icon, word, time. It stays on one line and the time is never cut:
+   * the word shortens first, and below the width where only a stub of it would be left
+   * it is kept for screen readers only. The text column is the query container, so the
+   * rule does not depend on the ring's size or the card's padding.
+   */
+  .compact-text {
+    flex: 1 1 0;
+    container-type: inline-size;
+  }
+
+  .event-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden; /* a card too narrow even for icon and time: clip, do not spill */
+    white-space: nowrap;
+  }
+
+  .event-word {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-inline-end: 4px;
+  }
+
+  .event-row strong {
+    flex: none;
+  }
+
+  @container (max-width: 111px) {
+    .event-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      clip: rect(0 0 0 0);
+    }
+  }
+
   /* ---------- tile ---------- */
 
   ha-card.tile {
@@ -427,14 +476,67 @@ export const cardStyles = css`
   .tile-text {
     display: flex;
     flex-direction: column;
+    flex: 1 1 0;
     min-width: 0;
   }
 
-  /* Marks a sunrise time in the tile's one-line summary. */
-  .event-icon {
-    --mdc-icon-size: 14px;
+  /*
+   * One line: label, icon and time, countdown. The time is never cut. When the line is
+   * too long the countdown shortens first, then the label.
+   */
+  .tile-line {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden; /* a tile too narrow even for icon and time: clip, do not spill */
+    white-space: pre;
+  }
+
+  .tile-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tile-event {
+    flex: none;
     display: inline-flex;
-    vertical-align: middle;
+    align-items: center;
+  }
+
+  /*
+   * Takes what the label and the time leave. The countdown shortens with an ellipsis
+   * down to its flex-basis; with less room than that only a stub or a lone separator
+   * would be left, so it wraps to a second line, which this one-line box clips. The
+   * empty ::before is the first item of the line: without it nothing could wrap.
+   */
+  .tile-countdown-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    height: 1.4em; /* .secondary's line-height */
+    height: 1lh;
+    overflow: hidden;
+  }
+
+  .tile-countdown-slot::before {
+    content: "";
+    height: 100%;
+  }
+
+  .tile-countdown {
+    flex: 1 0 4em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tile .event-icon {
+    width: 14px;
+    height: 14px;
     margin-inline-end: 3px;
   }
 

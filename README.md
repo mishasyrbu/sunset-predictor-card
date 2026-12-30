@@ -20,6 +20,7 @@ Showing the sunrise forecast needs integration **1.3.0 or newer**. With an older
 - **Three layouts**: `full` (score ring, countdown, golden/blue hour timeline, weather chips), `compact` (two-row summary) and `tile` (one row, sits next to Home Assistant tile cards). Each layout sizes itself in the Sections view.
 - **Sunset quality score** (0–100) with a colour-coded ring and the prediction label (Low, Moderate, High, Very High)
 - **Sunrise after sunset**: on the integration's "Next sun event" sensor the card shows the sunset forecast during the day and switches to the next sunrise once the sunset is over
+- **Sunset or sunrise at a glance**: an icon before the time, with the arrow pointing down at the sun for a sunset and up for a sunrise
 - **Countdown to the sunset or sunrise** and whether the prediction is for today or tomorrow
 - **Golden hour and blue hour** windows, computed the same way as on sunset-predictor.com (evening: sun at +6° to civil dusk; morning: civil dawn to sun at +6°)
 - **Weather chips**: choose from clouds, humidity, rain probability, temperature, wind, visibility, pressure and AQI
@@ -87,7 +88,9 @@ type: custom:sunset-predictor-card
 entity: sensor.sunset_predictor_next_sun_event
 ```
 
-The card follows the sensor's `prediction_type` attribute. For a sunrise it shows the sunrise time, counts down to it, and draws the morning timeline: blue hour before sunrise, golden hour after it. In the `tile` layout a sunrise icon marks the time.
+The card follows the sensor's `prediction_type` attribute. For a sunrise it shows the sunrise time, counts down to it, and draws the morning timeline: blue hour before sunrise, golden hour after it.
+
+An icon before the time shows which of the two the card is showing: the arrow above the sun points down for a sunset and up for a sunrise. The `full` and `compact` layouts also name it ("Sunset" / "Sunrise"). The `tile` layout has no room for the word, and neither has a `compact` card narrower than about 225 px, so there the icon stands alone; screen readers still get the word.
 
 ### Options
 
