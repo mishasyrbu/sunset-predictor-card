@@ -20,6 +20,7 @@ import {
 import { RTL_LANGUAGES, resolveLanguage, translate, translateLabel, StringKey } from "./i18n";
 import { formatCountdown, formatTargetDay, formatTime, intlLocale, resolveHour12, TimeContext } from "./format";
 import { EventWindows, Phase, SunEventKind, getEventKind, getEventState } from "./event";
+import { eventIcon } from "./event-icon";
 import { GestureController, fireAction, hasAction } from "./actions";
 import { cardStyles } from "./styles";
 import "./editor";
@@ -230,7 +231,7 @@ class SunsetPredictorCard extends LitElement {
 
   /* ---------- pieces ---------- */
 
-  private _ring(vm: ViewModel, size: number, stroke: number, showMax: boolean): TemplateResult {
+  private _ring(vm: ViewModel, size: number, stroke: number): TemplateResult {
     const offset = RING_CIRCUMFERENCE * (1 - vm.score / 100);
     return html`
       <div class="ring" style="width:${size}px;height:${size}px" role="img" aria-label="${vm.label}, ${vm.score}/100">
@@ -248,7 +249,6 @@ class SunsetPredictorCard extends LitElement {
         </svg>
         <div class="ring-value" aria-hidden="true">
           <span class="score">${vm.score}</span>
-          ${showMax ? html`<span class="max">/100</span>` : nothing}
         </div>
       </div>
     `;
@@ -256,9 +256,21 @@ class SunsetPredictorCard extends LitElement {
 
   private _eventLine(vm: ViewModel): TemplateResult {
     return html`<span class="sunset-line"
-      >${this._t(vm.kind)} <strong>${vm.eventText}</strong>${vm.countdown
+      >${eventIcon(vm.kind)}${this._t(vm.kind)} <strong>${vm.eventText}</strong>${vm.countdown
         ? html`<span class="countdown"> · ${vm.countdown}</span>`
         : nothing}</span
+    >`;
+  }
+
+  /**
+   * Compact: one line that must not wrap. The time is never cut; the word shortens
+   * first, and is only spoken, not shown, when the card is too narrow for it (styles.ts).
+   * The space after the word is for screen readers; a flex row does not draw it.
+   */
+  private _compactEventLine(vm: ViewModel): TemplateResult {
+    return html`<span class="sunset-line event-row"
+      >${eventIcon(vm.kind)}<span class="event-word">${this._t(vm.kind)}</span>
+      <strong>${vm.eventText}</strong></span
     >`;
   }
 
@@ -338,7 +350,7 @@ class SunsetPredictorCard extends LitElement {
         ${vm.confidence ? html`<span class="pill">${vm.confidence}</span>` : nothing}
       </div>
       <div class="hero">
-        ${this._ring(vm, 84, 11, true)}
+        ${this._ring(vm, 84, 11)}
         <div class="hero-text">
           <span class="label">${vm.label}</span>
           ${this._eventLine(vm)}
@@ -358,10 +370,10 @@ class SunsetPredictorCard extends LitElement {
     const meta = [vm.countdown || vm.day, vm.title].filter(Boolean).join(" · ");
     return html`
       <div class="compact-row">
-        ${this._ring(vm, 64, 12, false)}
+        ${this._ring(vm, 64, 12)}
         <div class="compact-text">
           <span class="label ellipsis">${vm.label}</span>
-          <span class="sunset-line ellipsis">${this._t(vm.kind)} <strong>${vm.eventText}</strong></span>
+          ${this._compactEventLine(vm)}
           <span class="secondary ellipsis">${meta}</span>
         </div>
       </div>
@@ -369,30 +381,32 @@ class SunsetPredictorCard extends LitElement {
   }
 
   private _renderTile(vm: ViewModel): TemplateResult {
-    const secondary = [vm.label, vm.eventText, vm.countdown].filter(Boolean).join(" · ");
     return html`
       <div class="tile-row">
         <span class="badge" role="img" aria-label="${vm.label}, ${vm.score}/100">${vm.score}</span>
         <div class="tile-text">
           <span class="name ellipsis">${vm.title}</span>
-          ${vm.kind === "sunrise"
-            ? this._tileSunriseLine(vm)
-            : html`<span class="secondary ellipsis">${secondary}</span>`}
+          ${this._tileLine(vm)}
         </div>
       </div>
     `;
   }
 
   /**
-   * The tile has no room for a "Sunset" label, and a translated "Sunrise" would push
-   * the time out of view in most languages. An icon marks the sunrise instead.
+   * The tile has no room for a "Sunset" / "Sunrise" label, and a translated one would
+   * push the time out of view in most languages: the icon marks the event instead.
+   * When the line is too long the countdown shortens first and goes once only a stub
+   * would be left, then the label shortens; the time is never cut. Each piece carries
+   * its own separator (white-space: pre), so no stray dot is left behind.
    */
-  private _tileSunriseLine(vm: ViewModel): TemplateResult {
-    const before = vm.label ? `${vm.label} · ` : "";
-    const after = [vm.eventText, vm.countdown].filter(Boolean).join(" · ");
-    return html`<span class="secondary ellipsis"
-      >${before}<ha-icon class="event-icon" icon="mdi:weather-sunset-up"></ha-icon
-      ><span class="visually-hidden">${this._t("sunrise")} </span>${after}</span
+  private _tileLine(vm: ViewModel): TemplateResult {
+    return html`<span class="secondary tile-line"
+      >${vm.label ? html`<span class="tile-label">${vm.label}</span>` : nothing}<span class="tile-event"
+        >${vm.label ? " · " : ""}${eventIcon(vm.kind)}<span class="visually-hidden">${this._t(vm.kind)} </span
+        >${vm.eventText}</span
+      >${vm.countdown
+        ? html`<span class="tile-countdown-slot"><span class="tile-countdown"> · ${vm.countdown}</span></span>`
+        : nothing}</span
     >`;
   }
 }
